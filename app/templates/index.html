@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Manager</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Task Manager</h1>
+        <form id="taskForm">
+            <input type="text" id="title" placeholder="Task title" required>
+            <input type="text" id="description" placeholder="Task description">
+            <button type="submit">Add Task</button>
+        </form>
+        <ul id="taskList"></ul>
+    </div>
+<script>
+async function fetchTasks() {
+    const res = await fetch("/tasks");
+    const tasks = await res.json();
+    const list = document.getElementById("taskList");
+    list.innerHTML = "";
+    tasks.forEach(task => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span>${task.title} - ${task.description || ''}</span>
+                        <button onclick="completeTask(${task.id})">${task.completed ? "Undo" : "Complete"}</button>
+                        <button onclick="deleteTask(${task.id})">Delete</button>`;
+        list.appendChild(li);
+    });
+}
+
+async function completeTask(id){
+    await fetch(`/tasks/${id}`, {method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({completed: true})});
+    fetchTasks();
+}
+
+async function deleteTask(id){
+    await fetch(`/tasks/${id}`, {method: 'DELETE'});
+    fetchTasks();
+}
+
+document.getElementById("taskForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = document.getElementById("title").value;
+    const description = document.getElementById("description").value;
+    await fetch("/tasks", {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({title, description})});
+    document.getElementById("title").value = "";
+    document.getElementById("description").value = "";
+    fetchTasks();
+});
+
+fetchTasks();
+</script>
+</body>
+</html>
